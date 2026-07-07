@@ -153,6 +153,22 @@ function columnLetterToIndex(column: string) {
     .reduce((index, character) => index * 26 + character.charCodeAt(0) - 64, 0) - 1;
 }
 
+function getDataRowBounds(definition: SheetDefinition) {
+  const match = definition.range.match(/![A-Z]+(\d+):[A-Z]+(\d+)$/);
+
+  if (!match) {
+    throw new Error(`Unable to determine row bounds for ${definition.name}.`);
+  }
+
+  const headerRow = Number(match[1]);
+  const lastRow = Number(match[2]);
+
+  return {
+    firstRow: headerRow + 1,
+    lastRow
+  };
+}
+
 function formatRow(definition: SheetDefinition, row: string[], rowNumber: number): GridRow {
   const item: GridRow = {
     id: `${definition.name}-${rowNumber}`,
@@ -339,7 +355,13 @@ export async function updateSheetCell(payload: SheetUpdatePayload) {
 
 export function coerceInputValue(value: string, type: SheetDefinition["columns"][number]["type"]) {
   if (type === "number" || type === "currency" || type === "percent") {
-    const numeric = Number(value);
+    const trimmedValue = value.trim();
+
+    if (!trimmedValue) {
+      return "";
+    }
+
+    const numeric = Number(trimmedValue);
     return Number.isNaN(numeric) ? value : numeric;
   }
 
@@ -358,9 +380,16 @@ export function parseSheetUpdatePayload(body: unknown): SheetUpdatePayload {
   }
 
   const sheet = payload.sheet as SheetName;
+  const definition = sheetDefinitions[sheet];
 
   if (typeof payload.rowNumber !== "number" || !Number.isInteger(payload.rowNumber) || payload.rowNumber < 1) {
     throw new Error("rowNumber must be a positive integer.");
+  }
+
+  const { firstRow, lastRow } = getDataRowBounds(definition);
+
+  if (payload.rowNumber < firstRow || payload.rowNumber > lastRow) {
+    throw new Error(`rowNumber must be between ${firstRow} and ${lastRow} for ${sheet}.`);
   }
 
   if (typeof payload.columnKey !== "string") {
@@ -371,7 +400,7 @@ export function parseSheetUpdatePayload(body: unknown): SheetUpdatePayload {
     throw new Error("value must be a string or number.");
   }
 
-  const column = sheetDefinitions[sheet].columns.find((item) => item.key === payload.columnKey);
+  const column = definition.columns.find((item) => item.key === payload.columnKey);
 
   if (!column?.editable) {
     throw new Error("Column is not editable.");
