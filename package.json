@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "openapi:test": "tsx scripts/openapi-schema-test.ts",
     "sdk:test": "tsx scripts/sdk-test.ts"
   },
   "dependencies": {
