@@ -1,31 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sheetDefinitions } from "@/lib/sheet-config";
 
 export const runtime = "nodejs";
 
-const sheetNames = [
-  "Project Timeline",
-  "Marketing Plan",
-  "Influencer Tracker",
-  "Merch Tracker",
-  "Run of Show",
-  "Store Experience Checklist",
-  "Budget Tracker",
-  "KPI Tracking"
-] as const;
+const sheetNames = Object.keys(sheetDefinitions);
+const editableColumnKeys = Array.from(
+  new Set(
+    Object.values(sheetDefinitions).flatMap((definition) =>
+      definition.columns.filter((column) => column.editable).map((column) => column.key)
+    )
+  )
+);
+const editableColumnDescription = Object.values(sheetDefinitions)
+  .map((definition) => {
+    const editableColumns = definition.columns
+      .filter((column) => column.editable)
+      .map((column) => `${column.key} for column ${column.column}`)
+      .join(", ");
 
-const columnKeys = [
-  "status",
-  "notes",
-  "creativeLink",
-  "inviteStatus",
-  "rsvpStatus",
-  "contentLink",
-  "unitsSold",
-  "inStock",
-  "actualCost",
-  "paidStatus",
-  "actual"
-] as const;
+    return `${definition.name}: ${editableColumns}`;
+  })
+  .join("; ");
 
 export async function GET(request: NextRequest) {
   const forwardedProto = request.headers.get("x-forwarded-proto");
@@ -201,9 +196,8 @@ export async function GET(request: NextRequest) {
             },
             columnKey: {
               type: "string",
-              description:
-                "Editable field key. For Merch Tracker, use unitsSold for column J and inStock for column N.",
-              enum: [...columnKeys]
+              description: `Editable field key by sheet. ${editableColumnDescription}.`,
+              enum: editableColumnKeys
             },
             value: {
               oneOf: [{ type: "string" }, { type: "number" }]
