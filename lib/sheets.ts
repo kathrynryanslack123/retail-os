@@ -313,6 +313,16 @@ function getSheetDefinition(sheet: SheetName) {
   return definition;
 }
 
+const formulaPrefixPattern = /^[\s]*[=+\-@]/;
+
+export function escapeFormulaLikeValue(value: string | number) {
+  if (typeof value !== "string" || value.startsWith("'") || !formulaPrefixPattern.test(value)) {
+    return value;
+  }
+
+  return `'${value}`;
+}
+
 export async function updateSheetCell(payload: SheetUpdatePayload) {
   const definition = getSheetDefinition(payload.sheet);
   const column = definition.columns.find((item) => item.key === payload.columnKey);
@@ -331,7 +341,7 @@ export async function updateSheetCell(payload: SheetUpdatePayload) {
       range,
       valueInputOption: "USER_ENTERED",
       requestBody: {
-        values: [[payload.value]]
+        values: [[escapeFormulaLikeValue(payload.value)]]
       }
     })
     .catch(normalizeSheetsError);
