@@ -321,6 +321,8 @@ export async function updateSheetCell(payload: SheetUpdatePayload) {
     throw new Error(`Column ${payload.columnKey} is not editable in ${payload.sheet}.`);
   }
 
+  assertValidColumnValue(payload.value, column);
+
   const spreadsheetId = getSpreadsheetId();
   const sheets = await getSheetsClient();
   const range = `${payload.sheet}!${column.column}${payload.rowNumber}`;
@@ -344,6 +346,16 @@ export function coerceInputValue(value: string, type: SheetDefinition["columns"]
   }
 
   return value;
+}
+
+function assertValidColumnValue(value: string | number, column: SheetDefinition["columns"][number]) {
+  if (column.type !== "select") {
+    return;
+  }
+
+  if (typeof value !== "string" || !column.options?.includes(value)) {
+    throw new Error(`value for ${column.key} must be one of: ${column.options?.join(", ") ?? "no configured options"}.`);
+  }
 }
 
 export function parseSheetUpdatePayload(body: unknown): SheetUpdatePayload {
@@ -377,10 +389,13 @@ export function parseSheetUpdatePayload(body: unknown): SheetUpdatePayload {
     throw new Error("Column is not editable.");
   }
 
+  const value = typeof payload.value === "string" ? coerceInputValue(payload.value, column.type) : payload.value;
+  assertValidColumnValue(value, column);
+
   return {
     sheet,
     rowNumber: payload.rowNumber,
     columnKey: payload.columnKey,
-    value: typeof payload.value === "string" ? coerceInputValue(payload.value, column.type) : payload.value
+    value
   };
 }
