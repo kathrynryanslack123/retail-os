@@ -47,6 +47,7 @@ export async function GET(request: NextRequest) {
         url: baseUrl
       }
     ],
+    security: [{ BasicAuth: [] }],
     paths: {
       "/api/actions/command-center": {
         get: {
@@ -106,6 +107,12 @@ export async function GET(request: NextRequest) {
       }
     },
     components: {
+      securitySchemes: {
+        BasicAuth: {
+          type: "http",
+          scheme: "basic"
+        }
+      },
       schemas: {
         DashboardSummary: {
           type: "object",

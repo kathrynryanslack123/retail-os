@@ -40,6 +40,8 @@ Example:
 GOOGLE_SHEETS_SPREADSHEET_ID=1YtkHM5x2QEY9QHp32SLqOJibYbslH8GfJ6u0uYdVLUs
 GOOGLE_SERVICE_ACCOUNT_EMAIL=service-account@project-id.iam.gserviceaccount.com
 GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_KEY_HERE\n-----END PRIVATE KEY-----\n"
+RETAIL_OS_BASIC_AUTH_USER=retail-os
+RETAIL_OS_BASIC_AUTH_PASSWORD=choose-a-long-random-password
 EVENT_QA_DATE=2026-05-07T12:00:00-05:00
 ```
 
@@ -82,9 +84,10 @@ To connect this to ChatGPT:
 
 1. Deploy the app to a public HTTPS URL.
 2. Set `APP_BASE_URL` in the deployed environment to that exact public origin.
-3. In ChatGPT, create a custom GPT and add an Action using the OpenAPI schema from:
+3. Set `RETAIL_OS_BASIC_AUTH_USER` and `RETAIL_OS_BASIC_AUTH_PASSWORD` in the deployed environment.
+4. In ChatGPT, create a custom GPT and add an Action using the OpenAPI schema from:
    `https://your-domain/api/openapi.json`
-4. If you want authentication, place it in front of these routes and then update the Action auth settings to match.
+5. Configure the Action auth settings for HTTP Basic Auth with the same username and password.
 
 The Action can then:
 
@@ -104,6 +107,8 @@ APP_BASE_URL=https://your-vercel-domain.vercel.app
 GOOGLE_SHEETS_SPREADSHEET_ID=1YtkHM5x2QEY9QHp32SLqOJibYbslH8GfJ6u0uYdVLUs
 GOOGLE_SERVICE_ACCOUNT_EMAIL=service-account@project-id.iam.gserviceaccount.com
 GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_KEY_HERE\n-----END PRIVATE KEY-----\n"
+RETAIL_OS_BASIC_AUTH_USER=retail-os
+RETAIL_OS_BASIC_AUTH_PASSWORD=choose-a-long-random-password
 EVENT_QA_DATE=2026-05-07T12:00:00-05:00
 ```
 
@@ -117,7 +122,8 @@ EVENT_QA_DATE=2026-05-07T12:00:00-05:00
 ## Vercel notes
 
 - `APP_BASE_URL` must match the exact deployed origin used by ChatGPT Actions.
+- Production deployments require `RETAIL_OS_BASIC_AUTH_USER` and `RETAIL_OS_BASIC_AUTH_PASSWORD`; unauthenticated requests receive `401`.
 - `EVENT_QA_DATE` controls the date used for overdue-task alert calculations. Omit it to use the current server date.
 - The service account must have Editor access to the Google Sheet.
 - The API routes are pinned to the Node.js runtime because the Google client library should not run on the Edge runtime.
-- If you later add Action auth, update both Vercel and the GPT Action configuration together.
+- If you rotate the Basic Auth password, update both Vercel and the GPT Action configuration together.
