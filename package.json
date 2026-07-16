@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "sdk:test": "tsx scripts/sdk-test.ts"
+    "sdk:test": "tsx scripts/sdk-test.ts",
+    "test:sheet-payload": "tsx scripts/sheet-payload-test.ts"
   },
   "dependencies": {
     "@cursor/sdk": "^1.0.22",
