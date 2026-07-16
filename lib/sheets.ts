@@ -337,10 +337,47 @@ export async function updateSheetCell(payload: SheetUpdatePayload) {
     .catch(normalizeSheetsError);
 }
 
+function coerceNumericInputValue(value: string, type: SheetDefinition["columns"][number]["type"]) {
+  let normalized = value.trim();
+
+  if (!normalized) {
+    return 0;
+  }
+
+  let isNegative = false;
+  if (normalized.startsWith("(") && normalized.endsWith(")")) {
+    isNegative = true;
+    normalized = normalized.slice(1, -1).trim();
+  }
+
+  if (type === "currency") {
+    normalized = normalized.replace(/^\$/, "").trim();
+  }
+
+  normalized = normalized.replace(/,/g, "");
+
+  const hasPercentSuffix = type === "percent" && normalized.endsWith("%");
+  if (hasPercentSuffix) {
+    normalized = normalized.slice(0, -1).trim();
+  }
+
+  const numericPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  if (!numericPattern.test(normalized)) {
+    throw new Error("Numeric column values must be valid numbers.");
+  }
+
+  const numeric = Number(normalized);
+  if (!Number.isFinite(numeric)) {
+    throw new Error("Numeric column values must be finite numbers.");
+  }
+
+  const signedNumeric = isNegative ? Math.abs(numeric) * -1 : numeric;
+  return hasPercentSuffix ? signedNumeric / 100 : signedNumeric;
+}
+
 export function coerceInputValue(value: string, type: SheetDefinition["columns"][number]["type"]) {
   if (type === "number" || type === "currency" || type === "percent") {
-    const numeric = Number(value);
-    return Number.isNaN(numeric) ? value : numeric;
+    return coerceNumericInputValue(value, type);
   }
 
   return value;
@@ -377,10 +414,16 @@ export function parseSheetUpdatePayload(body: unknown): SheetUpdatePayload {
     throw new Error("Column is not editable.");
   }
 
+  const value = typeof payload.value === "string" ? coerceInputValue(payload.value, column.type) : payload.value;
+
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    throw new Error("value must be a finite number.");
+  }
+
   return {
     sheet,
     rowNumber: payload.rowNumber,
     columnKey: payload.columnKey,
-    value: typeof payload.value === "string" ? coerceInputValue(payload.value, column.type) : payload.value
+    value
   };
 }
