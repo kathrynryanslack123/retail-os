@@ -152,7 +152,7 @@ export function EditableTable(props: EditableTableProps) {
   const { sheet, title, description, columns, rows, onRowPatched } = props;
   const commitQueueRef = useRef<ReturnType<typeof createCellCommitQueue> | null>(null);
 
-  if (!commitQueueRef.current) {
+  if (commitQueueRef.current == null) {
     commitQueueRef.current = createCellCommitQueue(async ({ sheet: sheetName, rowNumber, columnKey, value }) => {
       const response = await fetch("/api/sheet/update", {
         method: "PATCH",
