@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
-import { SheetColumn, SheetName, GridRow } from "@/lib/types";
+import { createCellCommitQueue } from "@/lib/cell-commit-queue";
+import type { SheetColumn, SheetName, GridRow } from "@/lib/types";
 
 type EditableTableProps = {
   sheet: SheetName;
@@ -30,20 +31,47 @@ function EditableCell({
   const [value, setValue] = useState(initialValue);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [isPending, startTransition] = useTransition();
+  const activeCommitCountRef = useRef(0);
+  const latestCommitIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const resetTimeoutRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+      window.clearTimeout(resetTimeoutRef.current);
+    };
+  }, []);
 
   async function commit(nextValue: string) {
-    if (!column.editable || nextValue === initialValue) {
+    if (!column.editable || (nextValue === initialValue && activeCommitCountRef.current === 0)) {
       return;
     }
 
+    const commitId = latestCommitIdRef.current + 1;
+    latestCommitIdRef.current = commitId;
+    activeCommitCountRef.current += 1;
+    window.clearTimeout(resetTimeoutRef.current);
     setSaveState("saving");
 
     try {
       await onCommit(sheet, row.rowNumber, column.key, nextValue);
-      setSaveState("saved");
-      window.setTimeout(() => setSaveState("idle"), 1200);
+      if (isMountedRef.current && latestCommitIdRef.current === commitId) {
+        setSaveState("saved");
+        resetTimeoutRef.current = window.setTimeout(() => {
+          if (isMountedRef.current && latestCommitIdRef.current === commitId) {
+            setSaveState("idle");
+          }
+        }, 1200);
+      }
     } catch {
-      setSaveState("error");
+      if (isMountedRef.current && latestCommitIdRef.current === commitId) {
+        setSaveState("error");
+      }
+    } finally {
+      activeCommitCountRef.current -= 1;
     }
   }
 
@@ -122,26 +150,33 @@ function EditableCell({
 
 export function EditableTable(props: EditableTableProps) {
   const { sheet, title, description, columns, rows, onRowPatched } = props;
+  const commitQueueRef = useRef<ReturnType<typeof createCellCommitQueue> | null>(null);
+
+  if (!commitQueueRef.current) {
+    commitQueueRef.current = createCellCommitQueue(async ({ sheet: sheetName, rowNumber, columnKey, value }) => {
+      const response = await fetch("/api/sheet/update", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          sheet: sheetName,
+          rowNumber,
+          columnKey,
+          value
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to update cell.");
+      }
+
+      onRowPatched(sheetName, rowNumber, columnKey, value);
+    });
+  }
 
   async function commit(sheetName: SheetName, rowNumber: number, columnKey: string, value: string | number) {
-    const response = await fetch("/api/sheet/update", {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        sheet: sheetName,
-        rowNumber,
-        columnKey,
-        value
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error("Unable to update cell.");
-    }
-
-    onRowPatched(sheetName, rowNumber, columnKey, value);
+    await commitQueueRef.current!({ sheet: sheetName, rowNumber, columnKey, value });
   }
 
   return (
