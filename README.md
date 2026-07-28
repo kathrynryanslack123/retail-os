@@ -37,11 +37,14 @@ Supported tabs:
 Example:
 
 ```env
+RETAIL_EVENT_OS_ENABLED=true
 GOOGLE_SHEETS_SPREADSHEET_ID=1YtkHM5x2QEY9QHp32SLqOJibYbslH8GfJ6u0uYdVLUs
 GOOGLE_SERVICE_ACCOUNT_EMAIL=service-account@project-id.iam.gserviceaccount.com
 GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_KEY_HERE\n-----END PRIVATE KEY-----\n"
 EVENT_QA_DATE=2026-05-07T12:00:00-05:00
 ```
+
+Set `RETAIL_EVENT_OS_ENABLED=true` (default when unset) to serve the live command center. Set it to `false` to pause the rollout; `/api/sheet/*` then returns 404.
 
 ## Run locally
 
@@ -100,6 +103,7 @@ The Action can then:
 4. Add these environment variables in Vercel Project Settings:
 
 ```env
+RETAIL_EVENT_OS_ENABLED=true
 APP_BASE_URL=https://your-vercel-domain.vercel.app
 GOOGLE_SHEETS_SPREADSHEET_ID=1YtkHM5x2QEY9QHp32SLqOJibYbslH8GfJ6u0uYdVLUs
 GOOGLE_SERVICE_ACCOUNT_EMAIL=service-account@project-id.iam.gserviceaccount.com
@@ -116,6 +120,7 @@ EVENT_QA_DATE=2026-05-07T12:00:00-05:00
 
 ## Vercel notes
 
+- `RETAIL_EVENT_OS_ENABLED` defaults to enabled when unset. Set it to `false` to pause the command center.
 - `APP_BASE_URL` must match the exact deployed origin used by ChatGPT Actions.
 - `EVENT_QA_DATE` controls the date used for overdue-task alert calculations. Omit it to use the current server date.
 - The service account must have Editor access to the Google Sheet.
